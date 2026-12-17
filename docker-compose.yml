@@ -1,0 +1,41 @@
+services:
+  postgres:
+    image: postgres:17
+    container_name: flashsale-pg
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app
+      POSTGRES_DB: flashsale
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+  
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+  
+  api:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      DATABASE_URL: postgres://app:app@postgres:5432/flashsale
+      REDIS_URL: redis://redis:6379
+      PORT: "3000"
+    depends_on:
+      - postgres
+      - redis
+
+  worker:
+    build: .
+    command: ["npx", "tsx", "src/worker.ts"]
+    environment:
+      DATABASE_URL: postgres://app:app@postgres:5432/flashsale
+      REDIS_URL: redis://redis:6379
+    depends_on:
+      - postgres
+      - redis
+volumes:
+  pgdata:
